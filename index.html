@@ -1988,5 +1988,399 @@
 
   refreshRatingUI();
 </script>
+
+  <!-- ═══════════════════════════════════════════════════════════
+     TACC AI ASSISTANT  —  paste this whole block just before </body>
+     (after your existing </script>). Nothing else on the page changes.
+     ═══════════════════════════════════════════════════════════ -->
+
+<style>
+  /* ── TACC AI ASSISTANT ── */
+  .tacc-bot-launcher {
+    position: fixed; right: 0; top: 50%; transform: translateY(-50%);
+    z-index: 1001; display: flex; align-items: center; justify-content: center;
+    width: 68px; height: 78px; padding: 0 0 0 6px;
+    border: none; cursor: pointer; color: #fff;
+    border-radius: 40px 0 0 40px;
+    background: linear-gradient(160deg, var(--blue-mid, #2563eb), var(--navy, #0d2b6e) 60%, var(--green, #3a7d44));
+    box-shadow: -6px 8px 30px rgba(13,43,110,0.45), inset 0 0 0 1px rgba(255,255,255,0.18);
+    transition: width 0.25s, box-shadow 0.25s;
+  }
+  .tacc-bot-launcher:hover { width: 78px; box-shadow: -8px 10px 38px rgba(0,212,255,0.4), inset 0 0 0 1px rgba(255,255,255,0.3); }
+  .tacc-bot-launcher::before {
+    content: ''; position: absolute; inset: -4px 0 -4px -4px; border-radius: 44px 0 0 44px;
+    border: 2px solid rgba(0,212,255,0.5); animation: tacc-ring 2.4s ease-out infinite; pointer-events: none;
+  }
+  @keyframes tacc-ring { 0% { opacity: 0.9; transform: scale(0.96); } 100% { opacity: 0; transform: scale(1.18); } }
+  .tacc-bot-launcher svg { width: 44px; height: 44px; animation: tacc-bob 3s ease-in-out infinite; }
+  @keyframes tacc-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  .tacc-bot-launcher .eye { animation: tacc-blink 5s infinite; transform-origin: center; transform-box: fill-box; }
+  @keyframes tacc-blink { 0%,94%,100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+  .tacc-online-dot {
+    position: absolute; top: 12px; left: 8px; width: 13px; height: 13px; border-radius: 50%;
+    background: #4caf50; border: 2px solid var(--dark, #071530);
+    box-shadow: 0 0 10px #4caf50; animation: pulse 1.5s ease-in-out infinite;
+  }
+  .tacc-online-dot.off { background: #9ca3af; box-shadow: none; animation: none; }
+  .tacc-ai-tag {
+    position: absolute; bottom: 7px; left: 50%; transform: translateX(-42%);
+    font: 800 0.55rem 'Exo 2', sans-serif; letter-spacing: 2px; color: rgba(255,255,255,0.85);
+  }
+
+  .tacc-bot-tip {
+    position: fixed; right: 80px; top: calc(50% - 70px); z-index: 1001; max-width: 210px;
+    background: #fff; color: var(--navy, #0d2b6e); padding: 10px 14px; border-radius: 14px 14px 0 14px;
+    font: 600 0.8rem/1.4 'Exo 2', sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    display: none; animation: fade-up 0.4s ease both; cursor: pointer;
+  }
+
+  .tacc-bot-panel {
+    position: fixed; right: 84px; top: 50%; transform: translateY(-50%) scale(0.95);
+    width: 370px; height: min(580px, 82vh); z-index: 1002;
+    display: flex; flex-direction: column; overflow: hidden;
+    background: #fff; border-radius: 20px; border: 1px solid rgba(13,43,110,0.12);
+    box-shadow: 0 30px 80px rgba(7,21,48,0.45);
+    opacity: 0; pointer-events: none; transform-origin: right center;
+    transition: opacity 0.25s, transform 0.25s;
+    font-family: 'Exo 2', sans-serif;
+  }
+  .tacc-bot-panel.open { opacity: 1; pointer-events: auto; transform: translateY(-50%) scale(1); }
+
+  .tacc-bot-head {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: #fff;
+    background: linear-gradient(135deg, var(--dark, #071530), var(--navy, #0d2b6e) 55%, var(--green, #3a7d44));
+  }
+  .tacc-bot-avatar {
+    width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tacc-bot-avatar svg { width: 30px; height: 30px; }
+  .tacc-bot-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.25rem; letter-spacing: 2px; line-height: 1; }
+  .tacc-bot-status { display: flex; align-items: center; gap: 6px; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.75); margin-top: 3px; }
+  .tacc-bot-status i { width: 8px; height: 8px; border-radius: 50%; background: #4caf50; box-shadow: 0 0 8px #4caf50; display: inline-block; }
+  .tacc-bot-status.off i { background: #9ca3af; box-shadow: none; }
+  .tacc-bot-close { margin-left: auto; background: none; border: none; color: #fff; font-size: 1.3rem; cursor: pointer; opacity: 0.8; }
+  .tacc-bot-close:hover { opacity: 1; }
+
+  .tacc-bot-msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: var(--off-white, #f0f4ff); }
+  .tacc-msg { max-width: 86%; padding: 10px 14px; font-size: 0.86rem; line-height: 1.55; border-radius: 14px; animation: fade-up 0.3s ease both; word-wrap: break-word; }
+  .tacc-msg.bot { align-self: flex-start; background: #fff; color: var(--text, #1a2a4a); border-bottom-left-radius: 4px; box-shadow: 0 2px 8px rgba(13,43,110,0.08); }
+  .tacc-msg.user { align-self: flex-end; color: #fff; background: linear-gradient(135deg, var(--blue, #1a52c4), var(--blue-mid, #2563eb)); border-bottom-right-radius: 4px; }
+  .tacc-msg a { color: var(--blue-mid, #2563eb); font-weight: 700; text-decoration: none; }
+  .tacc-msg a:hover { text-decoration: underline; }
+  .tacc-typing { display: inline-flex; gap: 4px; padding: 14px; }
+  .tacc-typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--text-light, #5a6a8a); animation: tacc-dot 1s infinite; }
+  .tacc-typing span:nth-child(2) { animation-delay: 0.15s; }
+  .tacc-typing span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes tacc-dot { 0%,60%,100% { opacity: 0.25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+
+  .tacc-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px 4px; background: var(--off-white, #f0f4ff); }
+  .tacc-chips:empty { display: none; }
+  .tacc-chip {
+    border: 1.5px solid var(--blue-mid, #2563eb); background: #fff; color: var(--blue, #1a52c4);
+    font: 700 0.74rem 'Exo 2', sans-serif; padding: 6px 12px; border-radius: 100px; cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .tacc-chip:hover { background: var(--blue-mid, #2563eb); color: #fff; }
+
+  .tacc-bot-form { display: flex; gap: 8px; padding: 12px 14px; background: #fff; border-top: 1px solid var(--light-grey, #e8edf8); }
+  .tacc-bot-form input {
+    flex: 1; border: 2px solid var(--light-grey, #e8edf8); border-radius: 100px; padding: 10px 16px;
+    font: 0.88rem 'Exo 2', sans-serif; outline: none; color: var(--text, #1a2a4a);
+  }
+  .tacc-bot-form input:focus { border-color: var(--blue-mid, #2563eb); }
+  .tacc-bot-form button {
+    width: 42px; height: 42px; border: none; border-radius: 50%; cursor: pointer; color: #fff; font-size: 1.1rem;
+    background: linear-gradient(135deg, var(--green, #3a7d44), var(--green-bright, #4caf50));
+  }
+  .tacc-bot-foot { text-align: center; font-size: 0.62rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-light, #5a6a8a); padding: 0 0 8px; background: #fff; }
+
+  @media (max-width: 600px) {
+    .tacc-bot-panel { right: 10px; left: 10px; width: auto; top: 84px; bottom: 10px; height: auto; transform: scale(0.96); transform-origin: right center; }
+    .tacc-bot-panel.open { transform: scale(1); }
+    .tacc-bot-tip { display: none !important; }
+    .tacc-bot-launcher { width: 58px; height: 68px; }
+    .tacc-bot-launcher svg { width: 38px; height: 38px; }
+  }
+</style>
+
+<!-- Robot symbol (reused in launcher + chat header) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="tacc-robot" viewBox="0 0 64 64">
+    <line x1="32" y1="4" x2="32" y2="13" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="32" cy="4.5" r="3.5" fill="#00d4ff"/>
+    <rect x="9" y="13" width="46" height="36" rx="13" fill="#fff"/>
+    <rect x="14" y="19" width="36" height="24" rx="9" fill="#0d2b6e"/>
+    <ellipse class="eye" cx="24" cy="30" rx="4.2" ry="5" fill="#00d4ff"/>
+    <ellipse class="eye" cx="40" cy="30" rx="4.2" ry="5" fill="#00d4ff"/>
+    <path d="M25 38 Q32 43 39 38" stroke="#4caf50" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <rect x="3" y="26" width="5" height="12" rx="2.5" fill="#fff"/>
+    <rect x="56" y="26" width="5" height="12" rx="2.5" fill="#fff"/>
+    <rect x="22" y="50" width="20" height="9" rx="4" fill="#fff"/>
+    <circle cx="32" cy="54.5" r="2" fill="#3a7d44"/>
+  </symbol>
+</svg>
+
+<div class="tacc-bot-tip" id="taccBotTip"></div>
+
+<button class="tacc-bot-launcher" id="taccBotLauncher" aria-label="Open TACC AI Assistant" title="TACC AI Assistant">
+  <svg><use href="#tacc-robot"/></svg>
+  <span class="tacc-online-dot" id="taccOnlineDot"></span>
+  <span class="tacc-ai-tag">AI</span>
+</button>
+
+<div class="tacc-bot-panel" id="taccBotPanel" role="dialog" aria-label="TACC AI Assistant">
+  <div class="tacc-bot-head">
+    <div class="tacc-bot-avatar"><svg><use href="#tacc-robot"/></svg></div>
+    <div>
+      <div class="tacc-bot-title">TACC AI Assistant</div>
+      <div class="tacc-bot-status" id="taccBotStatus"><i></i><span id="taccBotStatusTxt">Online</span></div>
+    </div>
+    <button class="tacc-bot-close" id="taccBotClose" aria-label="Close">✕</button>
+  </div>
+  <div class="tacc-bot-msgs" id="taccMsgs"></div>
+  <div class="tacc-chips" id="taccChips"></div>
+  <form class="tacc-bot-form" id="taccBotForm" autocomplete="off">
+    <input type="text" id="taccInput" maxlength="300" placeholder="Type your question…">
+    <button type="submit" aria-label="Send">➤</button>
+  </form>
+  <div class="tacc-bot-foot">Triple Action Carpet Cleaning · Edmonton</div>
+</div>
+
+<script>
+(function () {
+  // ─────────── SETTINGS ───────────
+  // Optional: paste the URL of your own AI backend here to get live AI answers.
+  // It must accept POST {message, history, lang} and return JSON {reply: "..."}.
+  // Leave empty to use the built-in TACC knowledge assistant.
+  var AI_ENDPOINT = '';
+  var FORM_URL = 'https://formspree.io/f/xnjlllko';   // same endpoint as your quote form
+  var PHONE = '+1-825-888-5388', WA = '18258885388';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var lang = function () { return document.documentElement.lang === 'fr' ? 'fr' : 'en'; };
+  var launcher = $('taccBotLauncher'), panel = $('taccBotPanel'), msgs = $('taccMsgs'),
+      chips = $('taccChips'), input = $('taccInput'), tip = $('taccBotTip');
+  var history = [], lead = null, greeted = false;
+
+  // ─────────── TEXT (EN / FR) ───────────
+  var S = {
+    en: {
+      placeholder: 'Type your question…', online: 'Online', offline: 'Offline',
+      tip: '👋 Hi! Need a free quote?',
+      hello: "Hi, I'm the <b>TACC AI Assistant</b> 🤖 — here 24/7 to help with carpet cleaning in Edmonton. What can I do for you?",
+      chips: ['💰 Free quote', '🧹 Services', '🕐 Hours', '📍 Service area', '🐾 Pet stains', '📞 Talk to a person'],
+      chipKeys: ['quote', 'services', 'hours', 'area', 'pets', 'contact'],
+      services: "We offer:<br>🏠 Residential carpet cleaning<br>🏢 Commercial carpet cleaning<br>🛋️ Upholstery & sofa cleaning<br>🐾 Pet stain & odour removal<br>🛡️ Scotchgard protection<br>🪟 Area rug & grout cleaning<br><br>Want a free quote?",
+      hours: "🕐 <b>Mon–Sat:</b> 8:00 AM – 8:00 PM<br><b>Sunday:</b> 9:00 AM – 9:00 PM<br>⚡ Same-day service is available!",
+      area: "📍 We serve <b>Edmonton, Sherwood Park, St. Albert, Spruce Grove, Leduc</b> and surrounding Alberta communities.",
+      pets: "🐾 We use <b>enzyme-based treatments</b> that neutralize pet odours at the source — not just mask them — and lift stains. All products are safe for kids & pets.",
+      process: "Our <b>Triple Action</b> process:<br>1️⃣ Pre-inspection & pre-treatment<br>2️⃣ Deep hot-water extraction<br>3️⃣ pH-balanced finish & optional Scotchgard<br>✅ Post-inspection with our guarantee — not happy? We come back free.",
+      guarantee: "🏆 100% satisfaction guarantee. If you're not happy with the result, we return at no extra charge.",
+      safe: "🧪 Our cleaning agents are Health Canada approved, biodegradable and safe for children, pets and allergy sufferers.",
+      price: "💰 We give <b>free in-home estimates</b> with upfront pricing — no hidden fees. I can take your details right now (takes 30 seconds)!",
+      contact: "📞 <a href='tel:" + '+18258885388' + "'>+1-825-888-5388</a><br>💬 <a href='https://wa.me/18258885388' target='_blank' rel='noopener'>WhatsApp us</a><br>✉️ <a href='mailto:tripleactioncarpetcleaning6@gmail.com'>tripleactioncarpetcleaning6@gmail.com</a><br>📍 29 Street SW, Edmonton AB T6X 3E2",
+      thanks: "You're welcome! 😊 Anything else I can help with?",
+      fallback: "I'm not sure about that one, but our team can help right away: <a href='tel:+18258885388'>call +1-825-888-5388</a> or <a href='#contact'>request a free quote</a>.",
+      leadAsk: ['Great! What\'s your <b>first name</b>?', 'Thanks, {n}! What\'s the best <b>phone number</b> to reach you?', 'Which <b>service</b> do you need?'],
+      leadBad: "That doesn't look like a valid phone number — please try again (e.g. 780 555 1234).",
+      leadSvc: ['Residential Carpet Cleaning', 'Commercial Carpet Cleaning', 'Upholstery & Sofa Cleaning', 'Pet Stain & Odour Removal', 'Area Rug Cleaning', 'Multiple Services'],
+      leadOk: "✅ Done, {n}! Your quote request was sent to our team — we'll reply within 2 hours during business hours.<br><br>Want a faster reply? <a href='{wa}' target='_blank' rel='noopener'>Send these details on WhatsApp</a>.",
+      leadFail: "⚠️ I couldn't send that just now. Please <a href='tel:+18258885388'>call +1-825-888-5388</a> or use the <a href='#contact'>quote form</a>.",
+      offlineMsg: "You appear to be offline. Please reconnect, or call <a href='tel:+18258885388'>+1-825-888-5388</a>.",
+      cancel: 'Cancel'
+    },
+    fr: {
+      placeholder: 'Écrivez votre question…', online: 'En ligne', offline: 'Hors ligne',
+      tip: '👋 Bonjour! Besoin d\'une soumission gratuite?',
+      hello: "Bonjour, je suis l'<b>assistant IA de TACC</b> 🤖 — disponible 24h/24 pour le nettoyage de tapis à Edmonton. Comment puis-je vous aider?",
+      chips: ['💰 Soumission gratuite', '🧹 Services', '🕐 Heures', '📍 Zone de service', '🐾 Taches d\'animaux', '📞 Parler à quelqu\'un'],
+      chipKeys: ['quote', 'services', 'hours', 'area', 'pets', 'contact'],
+      services: "Nos services :<br>🏠 Nettoyage de tapis résidentiel<br>🏢 Nettoyage de tapis commercial<br>🛋️ Canapés et meubles rembourrés<br>🐾 Taches et odeurs d'animaux<br>🛡️ Protection Scotchgard<br>🪟 Tapis décoratifs et carrelage<br><br>Voulez-vous une soumission gratuite?",
+      hours: "🕐 <b>Lun–Sam :</b> 8h00 – 20h00<br><b>Dimanche :</b> 9h00 – 21h00<br>⚡ Service le jour même disponible!",
+      area: "📍 Nous desservons <b>Edmonton, Sherwood Park, St. Albert, Spruce Grove, Leduc</b> et les communautés environnantes en Alberta.",
+      pets: "🐾 Nous utilisons des <b>traitements enzymatiques</b> qui neutralisent les odeurs à la source et éliminent les taches. Produits sécuritaires pour les enfants et les animaux.",
+      process: "Notre procédé <b>Triple Action</b> :<br>1️⃣ Pré-inspection et prétraitement<br>2️⃣ Extraction à l'eau chaude en profondeur<br>3️⃣ Finition au pH équilibré et Scotchgard optionnel<br>✅ Post-inspection avec garantie — pas satisfait? Nous revenons gratuitement.",
+      guarantee: "🏆 Satisfaction garantie à 100 %. Si vous n'êtes pas satisfait, nous revenons sans frais supplémentaires.",
+      safe: "🧪 Nos produits sont approuvés par Santé Canada, biodégradables et sécuritaires pour les enfants, les animaux et les personnes allergiques.",
+      price: "💰 Nous offrons des <b>estimations gratuites à domicile</b> avec prix transparents. Je peux prendre vos coordonnées maintenant (30 secondes)!",
+      contact: "📞 <a href='tel:+18258885388'>+1-825-888-5388</a><br>💬 <a href='https://wa.me/18258885388' target='_blank' rel='noopener'>WhatsApp</a><br>✉️ <a href='mailto:tripleactioncarpetcleaning6@gmail.com'>tripleactioncarpetcleaning6@gmail.com</a><br>📍 29 Street SW, Edmonton AB T6X 3E2",
+      thanks: "Avec plaisir! 😊 Autre chose?",
+      fallback: "Je ne suis pas certain, mais notre équipe peut vous aider : <a href='tel:+18258885388'>appelez le +1-825-888-5388</a> ou <a href='#contact'>demandez une soumission</a>.",
+      leadAsk: ['Parfait! Quel est votre <b>prénom</b>?', 'Merci, {n}! Quel est le meilleur <b>numéro de téléphone</b>?', 'Quel <b>service</b> désirez-vous?'],
+      leadBad: "Ce numéro ne semble pas valide — réessayez (ex. 780 555 1234).",
+      leadSvc: ['Nettoyage de tapis résidentiel', 'Nettoyage de tapis commercial', 'Canapés et meubles', 'Taches et odeurs d\'animaux', 'Tapis décoratifs', 'Services multiples'],
+      leadOk: "✅ C'est fait, {n}! Votre demande a été envoyée — nous répondrons dans les 2 heures pendant les heures d'ouverture.<br><br>Plus rapide? <a href='{wa}' target='_blank' rel='noopener'>Envoyez ces infos sur WhatsApp</a>.",
+      leadFail: "⚠️ Envoi impossible pour le moment. <a href='tel:+18258885388'>Appelez le +1-825-888-5388</a> ou utilisez le <a href='#contact'>formulaire</a>.",
+      offlineMsg: "Vous semblez hors ligne. Reconnectez-vous ou appelez le <a href='tel:+18258885388'>+1-825-888-5388</a>.",
+      cancel: 'Annuler'
+    }
+  };
+
+  // keyword → answer key
+  var INTENTS = [
+    ['quote', /quote|estimate|price|pricing|cost|how much|book|soumission|prix|co[uû]t|combien|r[eé]server|tarif/i],
+    ['hours', /hour|open|close|when|schedule|heure|ouvert|horaire|quand/i],
+    ['area', /area|where|locat|serve|sherwood|st\.? albert|spruce|leduc|zone|o[uù]|desserv|adresse|address/i],
+    ['pets', /pet|dog|cat|urine|odou?r|smell|animal|chien|chat|odeur/i],
+    ['process', /process|how (does|do)|steam|method|step|proc[eé]d[eé]|m[eé]thode|[eé]tape/i],
+    ['guarantee', /guarant|satisf|refund|garantie|rembours/i],
+    ['safe', /safe|eco|toxic|chemical|kid|child|s[eé]curit|enfant|produit/i],
+    ['services', /service|clean|carpet|rug|sofa|upholster|couch|scotchgard|grout|tapis|canap[eé]|nettoy/i],
+    ['contact', /phone|call|contact|email|whatsapp|human|person|speak|talk|t[eé]l[eé]phone|appel|courriel|parler/i],
+    ['thanks', /thank|thx|merci|great|awesome/i]
+  ];
+
+  // ─────────── UI HELPERS ───────────
+  function scrollDown() { msgs.scrollTop = msgs.scrollHeight; }
+  function addMsg(who, html, isText) {
+    var d = document.createElement('div');
+    d.className = 'tacc-msg ' + who;
+    if (isText) d.textContent = html; else d.innerHTML = html;
+    msgs.appendChild(d); scrollDown(); return d;
+  }
+  function setChips(labels, handler) {
+    chips.innerHTML = '';
+    labels.forEach(function (l, i) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'tacc-chip'; b.textContent = l;
+      b.onclick = function () { handler(l, i); };
+      chips.appendChild(b);
+    });
+  }
+  function homeChips() {
+    var t = S[lang()];
+    setChips(t.chips, function (l, i) { userSays(l, t.chipKeys[i]); });
+  }
+  function botSays(html, after) {
+    var typing = addMsg('bot', '<span class="tacc-typing"><span></span><span></span><span></span></span>');
+    setTimeout(function () {
+      typing.innerHTML = html; scrollDown();
+      history.push({ role: 'assistant', content: html.replace(/<[^>]+>/g, ' ') });
+      if (after) after();
+    }, 550);
+  }
+
+  // ─────────── ONLINE STATUS ───────────
+  function updateStatus() {
+    var on = navigator.onLine, t = S[lang()];
+    $('taccOnlineDot').classList.toggle('off', !on);
+    $('taccBotStatus').classList.toggle('off', !on);
+    $('taccBotStatusTxt').textContent = on ? t.online : t.offline;
+  }
+  window.addEventListener('online', updateStatus);
+  window.addEventListener('offline', updateStatus);
+
+  // ─────────── LEAD FLOW (sends to your Formspree inbox) ───────────
+  function startLead() {
+    var t = S[lang()];
+    lead = { step: 0, name: '', phone: '', service: '' };
+    setChips([t.cancel], function () { lead = null; homeChips(); });
+    botSays(t.leadAsk[0]);
+  }
+  function handleLead(text) {
+    var t = S[lang()];
+    if (lead.step === 0) {
+      lead.name = text.slice(0, 40); lead.step = 1;
+      botSays(t.leadAsk[1].replace('{n}', lead.name));
+    } else if (lead.step === 1) {
+      if (text.replace(/\D/g, '').length < 7) { botSays(t.leadBad); return; }
+      lead.phone = text.slice(0, 30); lead.step = 2;
+      botSays(t.leadAsk[2], function () {
+        setChips(t.leadSvc, function (l) { userSays(l); });
+      });
+    } else if (lead.step === 2) {
+      lead.service = text; submitLead();
+    }
+  }
+  function submitLead() {
+    var t = S[lang()], d = lead; lead = null; chips.innerHTML = '';
+    var fd = new FormData();
+    fd.append('_subject', '🤖 New Quote Request via TACC AI Assistant');
+    fd.append('first_name', d.name); fd.append('phone', d.phone); fd.append('service', d.service);
+    fd.append('message', 'Lead captured by the website AI assistant (' + lang().toUpperCase() + ').');
+    var wa = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(
+      '🔔 *NEW LEAD – TACC AI Assistant*\n👤 ' + d.name + '\n📞 ' + d.phone + '\n🧹 ' + d.service);
+    fetch(FORM_URL, { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } })
+      .then(function (r) { if (!r.ok) throw 0; botSays(t.leadOk.replace('{n}', escapeHtml(d.name)).replace('{wa}', wa), homeChips); })
+      .catch(function () { botSays(t.leadFail, homeChips); });
+  }
+  function escapeHtml(s) { return s.replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  // ─────────── BRAIN ───────────
+  function answer(key, text) {
+    var t = S[lang()];
+    if (key === 'quote') { botSays(t.price, function () { startLead(); }); return; }
+    if (t[key]) { botSays(t[key], homeChips); return; }
+    // free text: try live AI first (if configured), then built-in intents
+    if (AI_ENDPOINT && navigator.onLine) {
+      var typing = addMsg('bot', '<span class="tacc-typing"><span></span><span></span><span></span></span>');
+      fetch(AI_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, history: history.slice(-10), lang: lang() }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (!j.reply) throw 0; typing.innerHTML = escapeHtml(j.reply).replace(/\n/g, '<br>'); scrollDown(); history.push({ role: 'assistant', content: j.reply }); homeChips(); })
+        .catch(function () { typing.remove(); builtIn(text); });
+      return;
+    }
+    builtIn(text);
+  }
+  function builtIn(text) {
+    var t = S[lang()];
+    if (!navigator.onLine) { botSays(t.offlineMsg); return; }
+    for (var i = 0; i < INTENTS.length; i++) {
+      if (INTENTS[i][1].test(text)) { answer(INTENTS[i][0], ''); return; }
+    }
+    botSays(t.fallback, homeChips);
+  }
+  function userSays(text, key) {
+    addMsg('user', text, true);
+    history.push({ role: 'user', content: text });
+    if (lead) { handleLead(text); return; }
+    chips.innerHTML = '';
+    if (key) { answer(key, text); return; }
+    var hit = null;
+    for (var i = 0; i < INTENTS.length; i++) { if (INTENTS[i][1].test(text)) { hit = INTENTS[i][0]; break; } }
+    if (AI_ENDPOINT) answer('__ai__', text);       // let live AI handle free text
+    else if (hit) answer(hit, text); else builtIn(text);
+  }
+
+  // ─────────── OPEN / CLOSE ───────────
+  function openPanel() {
+    panel.classList.add('open'); tip.style.display = 'none';
+    var t = S[lang()]; input.placeholder = t.placeholder; updateStatus();
+    if (!greeted) { greeted = true; botSays(t.hello, homeChips); }
+    setTimeout(function () { input.focus(); }, 300);
+  }
+  function closePanel() { panel.classList.remove('open'); }
+  launcher.addEventListener('click', function () { panel.classList.contains('open') ? closePanel() : openPanel(); });
+  $('taccBotClose').addEventListener('click', closePanel);
+  tip.addEventListener('click', openPanel);
+  $('taccBotForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = input.value.trim(); if (!v) return;
+    input.value = ''; userSays(v);
+  });
+  // in-chat links to #contact: close the panel so the form is visible
+  msgs.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href="#contact"]');
+    if (a) closePanel();
+  });
+  // keep placeholder/status in sync when visitor switches EN/FR
+  new MutationObserver(function () { input.placeholder = S[lang()].placeholder; updateStatus(); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+
+  // friendly nudge after 6s (once per visit)
+  updateStatus();
+  setTimeout(function () {
+    if (!panel.classList.contains('open') && window.innerWidth > 600) {
+      tip.textContent = S[lang()].tip; tip.style.display = 'block';
+      setTimeout(function () { tip.style.display = 'none'; }, 9000);
+    }
+  }, 6000);
+})();
+</script>
+<!-- ═══════════════ END TACC AI ASSISTANT ═══════════════ -->
+  
 </body>
 </html>
